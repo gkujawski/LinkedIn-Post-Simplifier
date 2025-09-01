@@ -27,7 +27,7 @@ A Greasemonkey/Tampermonkey userscript that transforms LinkedIn's cluttered inte
 
 1. Navigate to any LinkedIn post URL (e.g., `https://www.linkedin.com/posts/...`)
 2. The script will automatically activate and transform the page
-3. You'll see a clean, simplified view with:
+3. You'll see a clean, simplified view container with:
    - Author name at the top
    - Post content without distractions
    - Properly formatted hashtags (without "hashtag" prefix)
