@@ -1,20 +1,17 @@
 // ==UserScript==
-// @name         LinkedIn Post Simplifier 
+// @name         LinkedIn Post Simplifier (Improved)
 // @namespace    http://tampermonkey.net/
 // @version      2.0
 // @description  Restructures a LinkedIn post page to show only the author, text, and links with improved author detection.
-// @author       v0 & gkujawski
+// @author       v0 & copilot & gkujawski
 // @match        https://www.linkedin.com/posts/*
+// @match        https://www.linkedin.com/feed/update/urn:li:activity:*
+// @match        https://www.linkedin.com/feed/update/urn:li:share:*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
 
 ;(() => {
-  const findPostElement = () => {
-    // This selector targets the container of a single post update.
-    return document.querySelector('div[data-urn*="urn:li:activity:"], div[data-urn*="urn:li:share:"]')
-  }
-
   const findAuthorName = (postElement) => {
     // Enhanced author selectors with more current LinkedIn patterns
     const authorSelectors = [
@@ -74,6 +71,37 @@
     return authorElem ? authorElem.textContent.trim() : null
   }
 
+  const cleanPostContent = (html) => {
+    // Create a temporary div to manipulate the HTML
+    const tempDiv = document.createElement("div")
+    tempDiv.innerHTML = html
+
+    // Remove spans that contain only "hashtag" text (accessibility text)
+    const hashtagSpans = tempDiv.querySelectorAll("span")
+    hashtagSpans.forEach((span) => {
+      if (span.textContent.trim().toLowerCase() === "hashtag" && span.getAttribute("aria-hidden") !== "false") {
+        span.remove()
+      }
+    })
+
+    // Also remove any text nodes that are just "hashtag " before hashtag symbols
+    const walker = document.createTreeWalker(tempDiv, NodeFilter.SHOW_TEXT, null, false)
+
+    const textNodes = []
+    let node
+    while ((node = walker.nextNode())) {
+      textNodes.push(node)
+    }
+
+    textNodes.forEach((textNode) => {
+      if (textNode.textContent.includes("hashtag ")) {
+        textNode.textContent = textNode.textContent.replace(/hashtag\s+/gi, "")
+      }
+    })
+
+    return tempDiv.innerHTML
+  }
+
   const restructurePage = (postElement) => {
     const authorName = findAuthorName(postElement) || "Author name not found"
 
@@ -96,15 +124,7 @@
 
     const postHTML = postContentElem ? postContentElem.innerHTML : "<p>Post content not found.</p>"
 
-    if (!postContentElem) {
-      console.log("LinkedIn Simplifier: Could not find post content. Available text elements:")
-      const textElements = postElement.querySelectorAll('[class*="text"], [class*="content"], p, div')
-      textElements.forEach((elem, index) => {
-        if (elem.textContent.trim().length > 20) {
-          console.log(`${index}: ${elem.tagName}.${elem.className} - "${elem.textContent.trim().substring(0, 100)}"`)
-        }
-      })
-    }
+    const cleanedPostHTML = cleanPostContent(postHTML)
 
     // Create a new, clean container for the content
     const container = document.createElement("div")
@@ -153,7 +173,7 @@
             </style>
             <div class="simple-post-container">
                 <div class="simple-post-author">${authorName}</div>
-                <div class="simple-post-content">${postHTML}</div>
+                <div class="simple-post-content">${cleanedPostHTML}</div>
                 <div class="debug-info">Debug: Check browser console for detailed selector information</div>
             </div>
         `
@@ -168,7 +188,15 @@
   const maxAttempts = 30
   let attempts = 0
   const interval = setInterval(() => {
-    const postElement = findPostElement()
+    const postElement = document.querySelector(
+      '[data-test-id="main-feed-activity-card"], ' +
+        ".feed-shared-update-v2, " +
+        ".update-components-update-v2, " +
+        '[class*="feed-shared-update"], ' +
+        '[class*="update-components-update"], ' +
+        "article[data-id], " +
+        ".scaffold-finite-scroll__content > div:first-child",
+    )
 
     if (postElement) {
       // Check if we have some content loaded
