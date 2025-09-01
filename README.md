@@ -19,7 +19,7 @@ A Greasemonkey/Tampermonkey userscript that transforms LinkedIn's cluttered inte
 
 2. Click on the userscript manager icon and select "Create a new script"
 
-3. Copy and paste the contents of `linkedin_simplifier.user.js` into the editor
+3. Copy and paste the contents of `linkedin_post_simplifier.js` into the editor
 
 4. Save the script (Ctrl+S or Cmd+S)
 
